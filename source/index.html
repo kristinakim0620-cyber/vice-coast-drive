@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#120b30" />
+    <meta name="description" content="VICE COAST DRIVE — 受热带海滨与日落霓虹启发的非官方同人 3D 驾驶 demo。" />
+    <title>VICE COAST DRIVE — Unofficial fan-made demo</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23ffcf8a'/%3E%3Cstop offset='.55' stop-color='%23ff6ab0'/%3E%3Cstop offset='1' stop-color='%23351a69'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='28' r='11' fill='%23fff1d6'/%3E%3Cpath d='M0 43c10-5 18-5 28 0s22 5 36-1v22H0z' fill='%231b1448'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="VICE COAST DRIVE 3D 游戏画面"></canvas>
+      <div class="screen-grade" aria-hidden="true"></div>
+
+      <div id="loading" class="loading" role="status" aria-live="polite">
+        <div class="loading-sun" aria-hidden="true"></div>
+        <p class="loading-kicker">VICE COAST DRIVE</p>
+        <p class="loading-text">正在铺设海岸线、点亮霓虹…</p>
+        <div class="loading-bar"><i></i></div>
+      </div>
+
+      <!-- ============================================================ HUD -->
+      <div id="hud" class="hud is-hidden">
+        <header class="topbar">
+          <div class="brand-mini">
+            <span class="brand-badge">VCD</span>
+            <div>
+              <strong>VICE COAST DRIVE</strong>
+              <span>UNOFFICIAL FAN-MADE DEMO</span>
+            </div>
+          </div>
+
+          <div class="timing-panel glass" id="timing-panel">
+            <div class="timer-col">
+              <span class="micro-label">TIME</span>
+              <span class="timer" id="hud-time">00:00.000</span>
+              <span class="best-line">BEST <b id="hud-best">--:--.---</b></span>
+            </div>
+            <div class="v-divider"></div>
+            <div class="cp-col">
+              <div class="cp-top">
+                <span class="micro-label">CHECKPOINT</span>
+                <span class="cp-count"><b id="cp-count">0</b><span>/ 6</span></span>
+              </div>
+              <div class="cp-dots" id="cp-dots" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="cp-bottom">
+                <span id="zone-name">海滨大道</span>
+                <span class="penalty-chip is-hidden" id="penalty-chip">罚时 +0.000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="smash-score glass" id="smash-score" aria-label="创飞统计">
+            <div class="smash-stat">
+              <span>已创飞</span>
+              <strong id="smash-count">0</strong>
+              <em>人</em>
+            </div>
+            <div class="v-divider"></div>
+            <div class="smash-stat">
+              <span>最远飞行</span>
+              <strong id="smash-far">0.0</strong>
+              <em>m</em>
+            </div>
+            <div class="v-divider"></div>
+            <div class="smash-stat">
+              <span>累计飞行</span>
+              <strong id="smash-total">0</strong>
+              <em>m</em>
+            </div>
+          </div>
+
+          <nav class="top-actions" aria-label="游戏设置">
+            <button class="pill-btn" id="btn-view" type="button" title="切换视角 (C)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.4-2h7.2L17 8.5h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.3" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              <span>视角</span><strong id="view-label">跟车</strong><kbd>C</kbd>
+            </button>
+            <button class="pill-btn" id="btn-mode" type="button" title="切换黄昏 / 夜晚 (N)">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-sun"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-moon"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8.2 8.2 0 1 0 9.7 9.7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17.2 4.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="currentColor"/></svg>
+              <span>天色</span><strong id="mode-label">黄昏</strong><kbd>N</kbd>
+            </button>
+            <button class="pill-btn" id="btn-auto" type="button" title="切换自动驾驶 (T)" aria-label="切换自动驾驶，当前手动驾驶" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.1 7.1a8.3 8.3 0 0 1 13.8 0M18.9 16.9a8.3 8.3 0 0 1-13.8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M18.7 4.3v3.1h-3.1M5.3 19.7v-3.1h3.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>驾驶</span><strong id="auto-label">手动</strong><kbd>T</kbd>
+            </button>
+            <button class="pill-btn lang-btn" id="btn-lang" type="button" title="切换语言 / Switch language" aria-label="Switch language">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 12h16.4M12 3.8c2.7 3.2 2.7 13.2 0 16.4M12 3.8c-2.7 3.2-2.7 13.2 0 16.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <strong id="lang-label">EN</strong>
+            </button>
+            <button class="pill-btn icon-only" id="btn-pause" type="button" title="暂停 (Esc)" aria-label="暂停游戏">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="currentColor"/></svg>
+            </button>
+          </nav>
+        </header>
+
+        <aside class="hint-card glass" id="hint-card" aria-label="操作提示">
+          <div class="hint-title"><span>操作</span><i></i><em>KEYBOARD</em></div>
+          <div class="hint-grid">
+            <div><kbd>W</kbd><kbd>↑</kbd><span>加速</span></div>
+            <div><kbd>S</kbd><kbd>↓</kbd><span>刹车 / 倒车</span></div>
+            <div><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd><span>转向</span></div>
+            <div><kbd>Space</kbd><span>手刹</span></div>
+            <div><kbd>T</kbd><span>自动驾驶</span></div>
+            <div><kbd>R</kbd><span>复位 <b>+3s</b></span></div>
+            <div><kbd>Esc</kbd><span>暂停 / 继续</span></div>
+          </div>
+        </aside>
+
+        <aside class="hint-card glass smash-hint" id="smash-hint" aria-label="创飞模式操作提示">
+          <div class="hint-title"><span>操作</span><i></i><em>SMASH MODE</em></div>
+          <div class="hint-grid">
+            <div><kbd>W</kbd><kbd>↑</kbd><span>加速</span></div>
+            <div><kbd>S</kbd><kbd>↓</kbd><span>刹车 / 倒车</span></div>
+            <div><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd><span>转向</span></div>
+            <div><kbd>Space</kbd><span>手刹</span></div>
+            <div><kbd>C</kbd><span>视角</span></div>
+            <div><kbd>R</kbd><span>复位到起点</span></div>
+            <div><kbd>Esc</kbd><span>暂停 / 继续</span></div>
+          </div>
+          <p class="smash-hint-note">路肩没有围栏：拐上去，别松油门。</p>
+        </aside>
+
+        <div id="smash-pop" class="smash-pop" aria-hidden="true"></div>
+
+        <div id="wrongway" class="wrongway" role="status">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12a7 7 0 1 1 2 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span>逆行 · WRONG WAY</span>
+        </div>
+
+        <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+        <div class="minimap-wrap glass">
+          <div class="mini-head">
+            <span class="micro-label">ROUTE MAP</span>
+            <span class="mini-zone" id="zone-label">海滨大道</span>
+          </div>
+          <div class="minimap-canvas-wrap">
+            <canvas id="minimap" width="440" height="440" aria-label="小地图：显示赛道、检查点与车辆位置"></canvas>
+          </div>
+          <div class="mini-legend">
+            <span><i class="dot dot-car"></i>车辆</span>
+            <span><i class="dot dot-next"></i>下一检查点</span>
+            <span><i class="dot dot-start"></i>起终点</span>
+          </div>
+        </div>
+
+        <div class="speedo-wrap glass" aria-label="车速">
+          <svg class="speedo-svg" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="speedGrad" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#5ff4e6" />
+                <stop offset="0.55" stop-color="#ffd166" />
+                <stop offset="1" stop-color="#ff5fb2" />
+              </linearGradient>
+            </defs>
+            <circle cx="100" cy="100" r="82" pathLength="100" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="9" stroke-linecap="round" stroke-dasharray="76 100" transform="rotate(152 100 100)" />
+            <circle id="speed-arc" cx="100" cy="100" r="82" pathLength="100" fill="none" stroke="url(#speedGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(152 100 100)" />
+            <circle cx="100" cy="100" r="68" fill="rgba(7,8,26,0.34)" />
+          </svg>
+          <div class="speedo-center">
+            <div class="speed-value" id="speed-value">0</div>
+            <div class="speed-unit">km/h</div>
+          </div>
+          <div class="speed-foot">
+            <span class="gear-chip" id="gear-chip">N</span>
+            <span class="foot-note">VICE COAST</span>
+          </div>
+        </div>
+
+        <div id="announce" class="announce" aria-live="assertive"></div>
+      </div>
+
+      <!-- ============================================================ START -->
+      <section id="start-overlay" class="overlay start-overlay" aria-labelledby="game-title">
+        <div class="start-content">
+          <div class="start-copy">
+            <div class="start-topline">
+              <div class="fan-pill"><i></i>Unofficial fan-made demo</div>
+              <a id="link-smash" class="smash-entry" href="?mode=smash">新页面 · 把你们都创飞 <span>→</span></a>
+              <button id="btn-lang-start" class="lang-chip" type="button" aria-label="Switch language">EN</button>
+            </div>
+            <p class="eyebrow">TROPICAL COAST · SUNSET RUN · 1986</p>
+            <h1 class="title" id="game-title">
+              <span class="t1">VICE</span>
+              <span class="t2">COAST</span>
+              <span class="t3">DRIVE</span>
+            </h1>
+            <p class="tagline">
+              把黄昏甩进后视镜。
+              <span>一辆 80 年代楔形跑车，一条闭合海岸环线，三段日落之后亮起灯来的风景。</span>
+            </p>
+
+            <div class="meta-chips" aria-label="项目内容">
+              <span><b>1</b> 辆跑车</span>
+              <span><b>3</b> 段环境</span>
+              <span><b>6</b> 个检查点</span>
+              <span><b>60–90</b> 秒单圈</span>
+            </div>
+
+            <div class="start-actions">
+              <button id="btn-start" class="cta-btn" type="button">
+                <span class="cta-label">开始驾驶</span>
+                <span class="cta-sub">3 秒倒计时后发车</span>
+                <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 12h23M18 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="best-chip" id="best-chip">
+                <span class="micro-label">LOCAL BEST</span>
+                <strong id="best-chip-time">--:--.---</strong>
+                <em id="best-chip-note">尚无本地成绩</em>
+              </div>
+              <button id="btn-auto-toggle" class="auto-toggle" type="button" aria-pressed="false" title="切换自动驾驶演示 (T)">
+                <span class="auto-switch" aria-hidden="true"><i></i></span>
+                <span class="auto-text">
+                  <strong>自动驾驶演示</strong>
+                  <em id="auto-toggle-note">关闭 · 手动驾驶</em>
+                </span>
+                <kbd>T</kbd>
+              </button>
+            </div>
+
+            <div class="start-keys">
+              <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 驾驶</span>
+              <span><kbd>Space</kbd> 手刹</span>
+              <span><kbd>C</kbd> 视角</span>
+              <span><kbd>R</kbd> 复位</span>
+              <span><kbd>Esc</kbd> 暂停</span>
+            </div>
+          </div>
+
+          <div class="start-bottom">
+            <div class="route-preview" aria-label="路线顺序">
+              <div class="route-stop"><b>01</b><span>海滨大道<em>OCEAN BOULEVARD</em></span></div>
+              <i></i>
+              <div class="route-stop"><b>02</b><span>霓虹街区<em>NEON DISTRICT</em></span></div>
+              <i></i>
+              <div class="route-stop"><b>03</b><span>滨水回程<em>BAYWAY RETURN</em></span></div>
+              <i></i>
+              <div class="route-stop start"><b>◎</b><span>起终点<em>START / FINISH</em></span></div>
+            </div>
+            <p class="disclaimer">
+              非官方同人作品，与 Rockstar Games 及其关联公司无关。全部场景、车辆与招牌均由代码实时生成，未使用官方游戏截图或游戏内素材。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ SMASH PAGE -->
+      <section id="smash-overlay" class="overlay smash-overlay is-hidden" aria-labelledby="smash-title">
+        <div class="smash-content">
+          <div class="smash-topline">
+            <div class="fan-pill"><i></i>SMASH PAGE · UNOFFICIAL FAN-MADE DEMO</div>
+            <span class="smash-warning">NO FENCES</span>
+            <button id="btn-lang-smash" class="lang-chip" type="button" aria-label="Switch language">EN</button>
+          </div>
+          <p class="smash-eyebrow">ROAD RAGE · SUNSET RUN · 100% PROJECTILE PHYSICS</p>
+          <h1 class="smash-title" id="smash-title">
+            <span class="st1">把你们</span>
+            <span class="st2">都创飞</span>
+          </h1>
+          <p class="smash-tagline">
+            围栏拆了，路边站满了给跑车欢呼的人。
+            <span>踩下油门——他们会尖叫着四散逃跑；躲不掉的，就按重力、初速度和真实距离飞出去。</span>
+          </p>
+          <div class="smash-chips" aria-label="模式内容">
+            <span><b>0</b> 路边围栏</span>
+            <span><b id="smash-ped-count">180</b> 路边群众</span>
+            <span><b>9.81</b> m/s² 重力</span>
+            <span><b>实时</b> 飞行距离</span>
+          </div>
+          <div class="smash-actions">
+            <button id="btn-smash-start" class="cta-btn smash-cta" type="button">
+              <span class="cta-label">开 创</span>
+              <span class="cta-sub">3 秒倒计时 · 建议直接冲上人行道</span>
+              <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 12h23M18 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <a id="link-smash-back" class="ghost-btn smash-back" href="./">返回 VICE COAST DRIVE</a>
+          </div>
+          <div class="smash-keys">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 驾驶</span>
+            <span><kbd>Space</kbd> 手刹</span>
+            <span><kbd>C</kbd> 视角</span>
+            <span><kbd>R</kbd> 复位</span>
+            <span><kbd>Esc</kbd> 暂停</span>
+          </div>
+          <p class="disclaimer">
+            非官方同人作品，与 Rockstar Games 及其关联公司无关。路人、车辆与场景均为代码生成的虚构内容，无血腥演出；飞行距离由碰撞速度、重力与地面摩擦实时计算。
+          </p>
+        </div>
+      </section>
+
+      <!-- ============================================================ PAUSE -->
+      <section id="pause-overlay" class="overlay center-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="modal-card glass">
+          <p class="modal-kicker">ENGINE IDLING</p>
+          <h2 id="pause-title">暂停</h2>
+          <p class="modal-desc" id="pause-desc">车辆模拟与单圈计时都已暂停。继续后从原地无缝出发。</p>
+          <div class="stat-row compact">
+            <div><span id="pause-label-a">当前用时</span><strong id="pause-time">00:00.000</strong></div>
+            <div><span id="pause-label-b">检查点</span><strong id="pause-cp">0 / 6</strong></div>
+            <div><span id="pause-label-c">累计罚时</span><strong id="pause-penalty">+0.000</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-resume" class="cta-btn small" type="button">
+              <span class="cta-label">继续驾驶</span>
+              <kbd>Esc</kbd>
+            </button>
+            <button id="btn-restart-pause" class="ghost-btn" type="button">重新开始本圈</button>
+            <button id="btn-menu-pause" class="text-btn" type="button">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ FINISH -->
+      <section id="finish-overlay" class="overlay center-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+        <div class="modal-card result-card glass">
+          <div class="result-head">
+            <div>
+              <p class="modal-kicker">LAP COMPLETE</p>
+              <h2 id="finish-title">单圈完成</h2>
+              <p class="modal-desc">六个检查点全部按序通过，并沿正确方向越过了终点线。</p>
+            </div>
+            <div id="new-best-badge" class="new-best-badge is-hidden">
+              <span>NEW</span><b>本地最佳</b>
+            </div>
+          </div>
+
+          <div class="result-times">
+            <div class="result-row">
+              <span>用时</span>
+              <strong id="res-time">00:00.000</strong>
+            </div>
+            <div class="result-row">
+              <span>罚时 <em id="res-penalty-note">未使用复位</em></span>
+              <strong id="res-penalty">+0.000 s</strong>
+            </div>
+            <div class="result-row final">
+              <span>最终成绩</span>
+              <strong id="res-final">00:00.000</strong>
+            </div>
+            <div class="result-row best-row">
+              <span>本地最佳</span>
+              <strong id="res-best">00:00.000</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-again" class="cta-btn small" type="button">
+              <span class="cta-label">再跑一圈</span>
+              <span class="cta-sub">保留最佳成绩</span>
+              <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 12h23M18 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="btn-menu-finish" class="ghost-btn" type="button">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="fatal" class="fatal is-hidden" role="alert"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
